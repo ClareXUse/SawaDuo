@@ -5,8 +5,6 @@ var pivots={}
 var age=0.
 var travel=0.
 var force=0.
-var gear=0.
-var last_angle=0.
 func read_words(f,n):
  return f.get_data(n)[1]
 func build(m):
@@ -38,7 +36,6 @@ func build(m):
   EMISSION=c*(k==4.? .93:(k==2.? .093:.047))+work_light*c*vec3(1.,.81,.59)*(.18+.71*edge);
  }"""
  mat.shader=shader;mat.set_shader_parameter("grain",load("res://oak.jpg"))
- var wheel_mat=mat.duplicate();wheel_mat.set_shader_parameter("work_light",.75)
  for j in f.get_u32():
   var id=read_words(f,f.get_u32()).get_string_from_utf8()
   var p=Vector3(f.get_float(),f.get_float(),f.get_float())
@@ -50,12 +47,25 @@ func build(m):
   a[Mesh.ARRAY_TEX_UV]=read_words(f,v*8).to_vector2_array()
   a[Mesh.ARRAY_COLOR]=read_words(f,v*16).to_color_array()
   a[Mesh.ARRAY_INDEX]=read_words(f,n*4).to_int32_array()
+  # The old gallery, its decor and the fixed four-floor truss were baked together.
+  if id in ["gantry","store","gearhall","drive","idler"]:continue
+  if id=="key":p=Vector3(-1.69,1.556,2.312)
+  elif id in ["exitGate","bolt","turnkey"] or id.begins_with("mast"):p.y+=m.SHIFT
+  elif id.begins_with("sheave_"):p.y=2.96
+  elif id.begins_with("ties"):
+   # Stop the old hand line at the lower reduction wheel.
+   var indices=PackedInt32Array()
+   var tri=a[Mesh.ARRAY_INDEX]
+   for k in range(0,tri.size(),3):
+    if a[Mesh.ARRAY_VERTEX][tri[k]].y<1.9:indices.append_array(tri.slice(k,k+3))
+   a[Mesh.ARRAY_INDEX]=indices
   var node=MeshInstance3D.new();node.mesh=ArrayMesh.new()
   node.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
-  node.name=id;node.material_override=wheel_mat if id in ["drive","idler","gearhall"] else mat
+  node.name=id;node.material_override=mat
   node.position=p;node.rotation.y=yaw
   node.cast_shadow=0;node.visibility_range_end=19. if m.field.g.mobile else 28.
   node.visibility_range_end_margin=2.
+  if id.begins_with("suspension") or id.begins_with("return") or id.begins_with("counter"):node.visibility_range_end=220.
   if id=="carTrim":m.car.add_child(node)
   else:add_child(node)
   pivots[id]=p;parts[id]=node
@@ -73,8 +83,8 @@ func bone(id,a,b):
 const PITCH=.22
 const DRUM=.599
 const INPUT_RATIO=5./8.
-const CYCLE=3.2
-const FEED=CYCLE*PITCH*INPUT_RATIO/DRUM
+const CYCLE=9.
+const FEED=3.2*PITCH*INPUT_RATIO/DRUM
 const GRIP=.404
 const LEAD=.057
 const LINE=2.245
@@ -168,22 +178,15 @@ func hand_travel(m,dt):
   return m.lift_y/CYCLE
  var error=m.elapsed-(hand_time+dt)
  hand_time=clampf(hand_time+dt*(1.+clampf(error*4.,-.16,.16)),0.,m.duration)
- var visual=smoothstep(1.,m.duration-1.,hand_time)
- var actual=smoothstep(1.,m.duration-1.,m.elapsed)
- return (m.lift_y+pull_sign*(m.duration-3.)*2.*(visual-actual))/CYCLE
+ return m.car_at(hand_time)/CYCLE
 
 func animate(m,dt):
  age+=dt
- var angle=m.rotor.rotation.z
- gear=wrapf(gear+wrapf(angle-last_angle,-PI,PI),0.,TAU*5.)
- last_angle=angle
  # Blend in and out while the landing gates are moving.
  var active=m.direction!=0
  travel=hand_travel(m,dt)
  var pose=smoothstep(.04,.95,minf(hand_time,m.duration-hand_time)) if active else 0.
  force=move_toward(force,pose,dt*2.1)
- parts.drive.rotation.z=gear
- parts.idler.rotation.z=-gear*2.2
  for s in [-1,1]:
   var k=str(s)
   var rotation_z=-s*m.lift_y/DRUM
@@ -193,10 +196,10 @@ func animate(m,dt):
   parts["sheave_"+k].rotation.z=hand_angle
   parts["thread"+k].position.y=pivots["thread"+k].y-fposmod(travel*FEED,.084)
   parts["ties"+k].position.y=pivots["ties"+k].y-fposmod(travel*FEED,.504)
-  parts["counter"+k].position.y=12.685-m.lift_y
+  parts["counter"+k].position.y=m.TOP+.685-m.lift_y
   parts["suspension"+k].position.y=3.157+m.lift_y
-  parts["suspension"+k].scale.y=13.055-m.lift_y
-  parts["return"+k].position.y=13.405-m.lift_y
+  parts["suspension"+k].scale.y=m.TOP+1.055-m.lift_y
+  parts["return"+k].position.y=m.TOP+1.405-m.lift_y
   parts["return"+k].scale.y=2.807+m.lift_y
  actor(true,pull_sign);actor(false,pull_sign)
 

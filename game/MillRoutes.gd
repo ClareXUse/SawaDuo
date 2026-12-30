@@ -3,8 +3,8 @@ extends Node3D
 const LABEL=["蒸团子","轮机台","滑索台","回廊","放桥","去河岸","去竹林","挂索","下层","高台","转闸","搭桥","返程","退回"]
 const A=Vector3(-14,4,-5)
 const B=Vector3(-14,8,-5)
-const GAP=Vector3(0,12.04,38)
-const MID=Vector3(-65,4,38)
+const GAP=Vector3(0,162.04,38)
+const MID=Vector3(-65,162.04,38)
 const BAY=Vector3(-137,-7,38)
 const UPPER=Vector3(-144,-3,47)
 var m
@@ -115,12 +115,16 @@ func build(mill):
  red=m.field.g.material("aa4128");aqua=m.field.g.material("347e81");green=m.field.g.material("25635a")
  gold=m.field.g.material("e3a349");ivory=m.field.g.material("ffeac1");cream=m.field.g.material("efbb75")
  kitchen()
- portal(3.27,4,14.5);portal(2.26,8,14.55)
+ # Mirrored side doors, accessible before the crew and the well.
+ for s in [-1,1]:
+  root=group(Vector3(4.67*s,0,3.48));root.rotation.y=PI if s<0 else 0.
+  m.assembly=root;portal(0,0,0)
+  for j in (1 if s>0 else 2):box(gold,-.31,1.91,-.12+j*.22,.079,.24,.096)
  m.commit()
  root=group(Vector3.ZERO);m.assembly=root
  decks()
  m.commit()
- root=group(Vector3.ZERO);m.assembly=root
+ root=group(Vector3.UP*m.SHIFT);m.assembly=root
  hall()
  m.commit()
  trolley=group(Vector3.ZERO);m.assembly=trolley
@@ -256,7 +260,7 @@ func hall():
   box(gold,-3.35,13.36,32+k*1.42,.42,.23,.42,0.,PI*.5,m.drum)
   box(m.metal,-3.35,13.36,32+k*1.55,.24,.06,.24,0.,PI*.5,m.drum)
  for z in [28,34,37]:
-  m.field.g.light(m.position+Vector3(1.2,15.25,z),6.,4.)
+  m.field.g.light(m.position+root.position+Vector3(1.2,15.25,z),6.,4.)
  box(m.slate,0,18.52,32,15,.19,17.3,.27)
  for j in 30:box(m.joint,0,18.66,23.55+.58*j,14.97,.084,.074,.27)
  box(m.beam,0,15.98,24.8,12.23,.38,.37)
@@ -274,11 +278,11 @@ func hall():
   box(green,(j-9)*.297,15.56,24.68,.287,.61,.091)
   box(gold,(j-9)*.297,15.31,24.63,.287,.022,.035)
  box(m.beam,0,16.73,39.12,6.48,2.32,.2)
- boards=group(Vector3.ZERO);m.assembly=boards
+ boards=group(Vector3.ZERO,root);m.assembly=boards
  for j in 22:box(m.planks if j%3 else m.timber,(j-10.5)*.29,13.85,39.08,.277,3.75,.14)
  for y in [12.49,15.19]:box(m.joint,0,y,38.96,6.39,.15,.13)
  for s in [-1,1]:box(m.beam,1.54*s,13.87,38.93,.16,4.01,.13,-s*.86)
- m.assembly=self
+ m.assembly=root
  # Winch, wound cable and suspended counterweight.
  for s in [-1,1]:
   box(m.beam,-3.35,12.92,32+s*1.36,.34,1.87,.3)
@@ -289,19 +293,19 @@ func hall():
   box(m.joint,1.47,16.91,32+s*.91,.06,3.8,.06)
   box(m.metal,1.47,15.26,32+s*.91,1.09,.2,1.09,0.,PI*.5,m.drum)
  box(m.timber,1.47,15.26,32,1.01,2.99,1.01,0.,PI*.5,m.drum)
- m.field.g.light(m.position+Vector3(-2,14.98,30),8.,6.1)
- m.field.g.light(m.position+Vector3(0,14.8,25.4),6.,3.)
+ m.field.g.light(m.position+root.position+Vector3(-2,14.98,30),8.,6.1)
+ m.field.g.light(m.position+root.position+Vector3(0,14.8,25.4),6.,3.)
 
 # Reserved for the future chapter event only. No gameplay trigger in this release.
 func open_passage():
  if unlocked:return
  unlocked=true;boards.hide()
  annex=group(Vector3.ZERO);root=annex;m.assembly=root
- floorboards(-65,4,38,7,6)
+ floorboards(-65,MID.y,38,7,6)
  for j in [-1,1]:
-  lamp(-65,4,38+j*2.73)
-  fence(-68.34,4,38+2.85*j,6.68,0)
- for i in 6:box(m.field.rockmat,-65,-1.-i*5.,38,8.+i,6.,7.+i,.16*i,.2,m.field.riverstone)
+  lamp(-65,MID.y,38+j*2.73)
+  fence(-68.34,MID.y,38+2.85*j,6.68,0)
+ for i in 18:box(m.field.rockmat,-65,MID.y-6.-i*10.,38,10.+i,13.,9.+i,.16*i,.2,m.field.riverstone)
  cable(GAP,MID+Vector3(2,0,0))
  cable(MID+Vector3(-2,0,-1.36),BAY+Vector3(5,0,0))
  cable(MID+Vector3(-2,0,1.36),UPPER)
@@ -395,7 +399,7 @@ func path_y(z):
 func ground(q):
  if platform(q):return 8. if q.y>=7 else 4.
  if on_ramp(q):return path_y(q.z)
- if q.x> -100:return 4.
+ if q.x> -100:return MID.y
  if q.z<=44.5:return -7.
  if absf(q.x+138.)<.75 and q.z<46.3:return -7.+(q.z-44.5)*1.44
  if q.x< -141:return -3.
@@ -430,7 +434,7 @@ func move(p,prev):
   return q+m.position
  if b.z<=-23. and q.z> -23. and absf(q.x+14.)<.9:
   if crossed<1.:
-   if g.clock>last_use:g.say("从二楼轮机台放下折桥");last_use=g.clock+2.
+   if g.clock>last_use:g.say("从升降楼侧门去轮机台放桥");last_use=g.clock+2.
    q.z=-23.02
   return q+m.position
  if b.z< -10. and q.z<=-10.:
@@ -438,7 +442,7 @@ func move(p,prev):
    if b.z< -22.99:q.z=-23.04
    else:q.x=-14.+signf(b.x+14.)*1.4
   return q+m.position
- if b.z>24 and absf(b.x)<6.3 and b.y>=11.:
+ if b.z>24 and absf(b.x)<6.3 and b.y>=m.TOP-1.:
   q.x=clampf(q.x,-4.39,4.39);q.z=minf(38.43,q.z)
   if b.z<26. and q.z<26. and absf(q.x)>2.48:q.x=clampf(q.x,-2.48,2.48)
   if b.z>=26. and q.z<26. and absf(q.x)>2.48:q.z=26.
@@ -453,9 +457,7 @@ func operation(p):
  var q=p-m.position
  if ride>=0 or cooking>0.:return -1
  if q.distance_to(Vector3(1.25,0,1.99))<1.34 and q.z>1.18:return 0
- if q.x>-.16 and absf(q.x)<3. and absf(q.z-14.39)<.82:
-  if absf(q.y-4)<1.46:return 1
-  if absf(q.y-8)<1.46:return 2
+ if absf(q.y)<1.25 and absf(q.z-3.48)<.55 and absf(q.x)>3.05 and absf(q.x)<4.78:return 1 if q.x>0. else 2
  for i in 2:
   if q.distance_to(Vector3(-14,4+i*4,-3.73))<1.19:return 3
   if q.distance_to(lines[i][0])<1.42:return 5+i
@@ -483,7 +485,7 @@ func use(op):
   if d.get("steam_pending",0):g.say("等待上次蒸制结算");return
   cooking=2.2;origin=g.body.position;g.say("竹笋 ×1  竹叶 ×1 · 移动取消")
  elif op in [1,2]:relocate(A if op==1 else B,0.)
- elif op==3:relocate(Vector3(.03,8 if g.body.position.y-m.position.y>=7. else 4,13.38),0.)
+ elif op==3:relocate(Vector3(-2.66 if g.body.position.y-m.position.y>=7. else 2.66,0,3.49),PI)
  elif op in [4,10,11]:
   if g.phone:g.send(["p",13.1,-1,1,op,0])
   else:activate(op)

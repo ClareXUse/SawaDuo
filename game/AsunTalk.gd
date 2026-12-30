@@ -23,7 +23,7 @@ var FOCUS=Vector3(-.77,1.245,-2.82)
 const AIM=Vector3(0,.83,0)
 const FIRST=["嘘，帮我听听。","咚、咚……第三声打哪儿来的？"]
 const AGAIN=["今天安静多了。","你再听听？"]
-const DIRECTIONS=["过朱桥，绕到神社背后。","石阶尽头的工坊里有升降厢。"]
+const DIRECTIONS=["过朱桥，绕到神社背后。","石阶尽头进升降楼，门厅有钥匙。"]
 
 func setup(game):
  g=game;actor=preload("Asun.gd").new()

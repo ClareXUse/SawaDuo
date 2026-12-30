@@ -587,6 +587,8 @@ func _process(_delta):
   dusk_env.fog_light_color=Color("475870").lerp(Color("535f73"),blend)
   sun.light_energy=.24+.097*blend
   sun.light_color=Color("ffd9ac").lerp(Color("ffdbb7"),blend)
+ var high=smoothstep(30.,155.,p.y)
+ dusk_env.fog_density=lerpf(.0048+.0019*blend,.00175,high)
  if mobile:
   var nearby=p.distance_squared_to(spray.position)<144.
   if spray.emitting!=nearby:spray.emitting=nearby

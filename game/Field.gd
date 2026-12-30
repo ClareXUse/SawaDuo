@@ -21,7 +21,7 @@ func height(x,z):
  var r=.04+(wave+smoothstep(59.,81.,z)*3.4+hill)*smoothstep(28.,35.,z)*smoothstep(4.,12.,bank(x,z))
  if z>76.:r=lerpf(r,3.44,smoothstep(76.,81.,z)*(1.-smoothstep(4.,7.,absf(x-AX))))
  if z>70.:r=lerpf(r,2.58,smoothstep(70.,73.,z)*(1.-smoothstep(77.,80.,z))*(1.-smoothstep(4.,7.,absf(x-29.55))))
- if z>=106.:return 18.44
+ if z>=115.7:return 168.44
  if z>92.:return lerpf(r,3.44,smoothstep(92.,96.,z))
  if z<36. or z>78.:return r
  for site in SITES:
@@ -39,7 +39,7 @@ func ground(x,z):
  return height(x,z)-.94*(1.-smoothstep(1.63,3.,bank(x,z)))+maxf(0.,maxf(absf(x-6.)-38.,z-146.))*.78
 func region(x,z):
  if z>=112.44:return "鸣泉高地"
- if z>92.:return "鸣泉工坊"
+ if z>92.:return "升降楼"
  for i in SITES.size():
   var c=SITES[i]
   if absf(x-c.x)<5.3 and absf(z-c.y)<3.95:return TITLES[i]
@@ -164,7 +164,7 @@ func flush():
    n.cast_shadow=0;n.visibility_range_end=51.
    if absf(rec[3][0].origin.z-56.)>18.:n.layers=2
   elif key.begins_with("canopy"):
-   n.visibility_range_end=68.
+   n.visibility_range_end=224. if rec[3][0].origin.y<65. else 74.
   elif key.begins_with("bark") or key.begins_with("bamboo"):
    n.visibility_range_end=54.
    n.cast_shadow=0

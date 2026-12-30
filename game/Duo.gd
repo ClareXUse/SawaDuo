@@ -87,7 +87,7 @@ func _ready():
   if pref.load(power_path)==OK:battery=pref.get_value("graphics","battery",false)
   get_viewport().size_changed.connect(render_size)
   configure_power()
- add_child(cam);cam.current=true;cam.near=.055;cam.far=140;cam.fov=68
+ add_child(cam);cam.current=true;cam.near=.055;cam.far=245;cam.fov=68
  for a in [body,friend]:
   add_child(a);a.collision_layer=2;a.collision_mask=11
   var col=CollisionShape3D.new();var capsule=CapsuleShape3D.new()
@@ -134,10 +134,10 @@ func spawn():
 # Keep position frames below the room's event range (x >= 12).
 
 func wire_pos(p):
- return Vector3(9.+p.x*.026,p.y*.2 if p.y>=0. else p.y*.4,p.z*.1 if p.z<=92. else 9.2+(p.z-92.)*.028)
+ return Vector3(9.+p.x*.026,2.8+(p.y-14.)*.012 if p.y>14. else (p.y*.2 if p.y>=0. else p.y*.4),p.z*.1 if p.z<=92. else 9.2+(p.z-92.)*.028)
 
 func world_pos(p):
- return Vector3((p.x-9.)/.026,p.y*5. if p.y>=0. else p.y*2.5,p.z*10. if p.z<=9.2 else 92.+(p.z-9.2)/.028)
+ return Vector3((p.x-9.)/.026,14.+(p.y-2.8)/.012 if p.y>2.8 else (p.y*5. if p.y>=0. else p.y*2.5),p.z*10. if p.z<=9.2 else 92.+(p.z-9.2)/.028)
 
 func zone():
  var p=body.position
@@ -149,7 +149,7 @@ func zone():
  if local.x< -100:return "回水坞"
  if local.x< -47:return "中继台"
  if local.z>24:return "绞盘房"
- if p.z>104.75 and p.z<118.21:return garden.wild.mill.level_name(p)
+ if p.z>102. and p.z<118.21:return garden.wild.mill.level_name(p)
  if p.z>=27.7:return garden.wild.region(p.x,p.z)
  if p.distance_to(POST)<3.6:return "演武场"
  if p.z>9.95:
@@ -165,7 +165,9 @@ func zone():
  return "更衣室"
 
 func limit_pitch(value:float)->float:
- if phone:return clampf(value,-1.35 if first_person else -.08,1.35 if first_person else .78)
+ if phone:
+  var scenic=body.position.z>107. and body.position.z<117.
+  return clampf(value,-1.35 if first_person else -.08,1.36 if first_person or scenic else .78)
  if first_person:return clampf(value,deg_to_rad(-88.),deg_to_rad(88.))
  return clampf(value,deg_to_rad(-75.),deg_to_rad(82.))
 
@@ -321,7 +323,7 @@ var run_blend=0.
 var dodge_left=0.
 
 func move_input():
- if talk.active or story.choosing or garden.wild.mill.choosing or garden.wild.mill.routes.ride>=0:return Vector2.ZERO
+ if talk.active or story.choosing or garden.wild.mill.routes.ride>=0:return Vector2.ZERO
  if joining or menu or paused or life<=0:return Vector2.ZERO
  var keys=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
  return (ui.stick+keys).limit_length()
@@ -336,7 +338,7 @@ func _physics_process(dt):
  talk.step(dt);story.actor_animation()
  if have:
   var old_friend=friend.position
-  if fpos.z>=mill.position.z+mill.HIGH and absf(fpos.y-old_friend.y)>2.:
+  if (fpos.z>=mill.position.z+mill.HIGH and absf(fpos.y-old_friend.y)>2.) or fpos.distance_squared_to(old_friend)>64.:
    friend.position=fpos
   else:friend.position=friend.position.lerp(fpos,1.-exp(-dt*15.))
   pal.rotation.y=lerp_angle(pal.rotation.y,frot,1.-exp(-dt*18.))
@@ -406,8 +408,13 @@ func _physics_process(dt):
   var offset=hand_blade.position-cuff
   sleeve.position=cuff+offset*.47
   sleeve.basis=Basis(Quaternion(Vector3.UP,offset.normalized()))*Basis.from_scale(Vector3(.143*depth,offset.length()+.012*depth,.136*depth))
+ # Move the eye to the rail only on deliberate look-down. No yaw or pitch override.
+ var lean=0.
+ if mill.carriage(p.z-mill.position.z) and mill.lift_y>40. and absf(p.x-mill.position.x)<1.19:
+  lean=smoothstep(.48,1.19,pitch)*smoothstep(.42,.96,cos(yaw))*(1.-smoothstep(7.24,8.22,p.z-mill.position.z))*smoothstep(40.,48.,mill.lift_y)
+ var lookout=p+Vector3.UP*1.02+Vector3(0,.39,-1.34)*lean
  if first_person:
-  cam.position=p+Vector3.UP*1.02
+  cam.position=lookout
   own.visible=false
  else:
   var target=p+Vector3.UP*(1.19-air*.36)
@@ -428,8 +435,8 @@ func _physics_process(dt):
   if offset.z>28. and p.z<=92.:offset.y=maxf(offset.y,garden.wild.floor_at(offset.x,offset.z)+.32)
   if p.z>92.:offset=mill.inside_camera(offset,p)
   if hunt.active:offset=hunt.camera_limit(target,offset)
-  cam.position=offset
-  own.visible=offset.distance_to(p+Vector3.UP*1.1)>1.054 if p.z>92. else offset.distance_to(target)>.72
+  cam.position=offset.lerp(lookout,lean)
+  own.visible=lean<.35 and offset.distance_to(p+Vector3.UP*1.1)>1.054 if p.z>92. else offset.distance_to(target)>.72
  cam.rotation=Vector3(-pitch,yaw,0)
  kick_age+=dt
  var kick=punch*pow(maxf(0.,1.-kick_age/.17),2.)*(.55 if first_person else 1.)
@@ -782,7 +789,7 @@ func tick(dt):
  if paused:
   tide.reset_peer();story.interrupt();supplies.stop();clear_range();ui.reset_move();flush_input();flow.clear_peer();return
  if life<=0:ui.reset_move()
- if garden.wild.mill.choosing or app_paused or backgrounded:flush_input()
+ if app_paused or backgrounded:flush_input()
  dodge_left=maxf(0.,dodge_left-dt)
  story.step(dt)
  flow.prepare()
@@ -796,7 +803,7 @@ func tick(dt):
  for it in impacts.duplicate():
   it[2]-=dt
   if it[2]<=0:impacts.erase(it)
- if garden.wild.mill.routes.ride<0 and not garden.wild.mill.choosing and not talk.active and not story.choosing and (hold or (not release_attack and not phone and not menu and not joining and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))):
+ if garden.wild.mill.routes.ride<0 and not talk.active and not story.choosing and (hold or (not release_attack and not phone and not menu and not joining and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))):
   if gear==2:attack("shot")
  for s in cool:cool[s]=maxf(0,cool[s]-dt)
  tide.step()
@@ -1004,7 +1011,7 @@ func clear_combo():
 
 func blade(key,linked=false):
  if gearbag.pending>=0:return
- if flow.charging or (flow.pending and not linked) or talk.active or story.choosing or garden.wild.mill.choosing:return
+ if flow.charging or (flow.pending and not linked) or talk.active or story.choosing:return
  if clock<flow.stagger_until:
   if key in ["L","H"] and clock>=flow.stagger_until-.10 and queued=="":put_input(key)
   return

@@ -85,13 +85,12 @@ func attach(g):
  mat.set_shader_parameter("oak",load("res://oak.jpg"))
  for key in meshes:
   # The previous full-height car, gallery and tall doors were replaced together.
-  if key in ["car","hall","door2","door3","door4","door5"]:continue
+  if key in ["rotor","bench","outer","car","hall","door2","door3","door4","door5"]:continue
   var a=meshes[key][0];var lite=meshes[key][1]
   var inst=MeshInstance3D.new()
   var parent=g
   match key:
-   "bench","outer","promenade":parent=m
-   "rotor":parent=m.rotor
+   "promenade":parent=m;inst.position.y=m.SHIFT
    "wheel":parent=g.wild.wheel
    _:
     if key.begins_with("door"):parent=m.leaves[int(key.substr(4))][0]
@@ -135,9 +134,7 @@ func contact_shadows(g,m):
  for z in [-1.1,.91]:sets.dress.append([11.73,.224,z,1.39,2.75])
  for j in 9:sets.dress.append([13.86,.224,-2.87+j*.721,1.69,1.78])
  for s in [-1,1]:
-  sets.work.append([s*3.94,.005,4.26,2.52,4.17])
-  sets.work.append([s*4.08,.913,5.16,.59,.55])
-  sets.work.append([s*4.22,.913,4.55,.59,.52])
+  sets.work.append([s*2.82,.005,4.78,1.85,1.77])
  for key in sets:
   var q=PlaneMesh.new();q.size=Vector2.ONE
   var poses=[]

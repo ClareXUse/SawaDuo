@@ -40,7 +40,7 @@ var aiming=false
 var sword_id=-1
 
 func can_blade():
- return g.connected and not g.paused and not g.menu and not g.joining and not g.garden.wild.mill.choosing and g.life>0 and g.gear==1
+ return g.connected and not g.paused and not g.menu and not g.joining and g.life>0 and g.gear==1
 
 func cancel_blade(abort=true):
  if abort and sword_id>=0:
@@ -171,9 +171,6 @@ func _draw():
   elif g.show_stats:sheet_panel(w*.5,h*.5)
   else:menu_panel(w*.5,h*.5)
   return
- if g.garden.wild.mill.choosing:
-  g.garden.wild.mill.panel.draw(self,g.garden.wild.mill)
-  return
  if g.talk.active:
   g.talk.draw(self)
   return
@@ -231,7 +228,7 @@ func _draw():
      draw_circle(icon+Vector2(4*s,1),1.25,gold)
    elif op in [4,5,6]:mill.panel.key(self,icon,24.)
    elif op<4:
-    var sign_y=-1. if op==2 else 1.
+    var sign_y=-1. if mill.station==0 else 1.
     for y in [-4,4]:
      draw_polyline(PackedVector2Array([icon+Vector2(-9,y-3*sign_y),icon+Vector2(0,y+4*sign_y),icon+Vector2(9,y-3*sign_y)]),gold,2.,true)
    else:
@@ -444,10 +441,6 @@ func _input(e):
   if e.pressed:g.flow.lost_release()
  if equip.input(e):return
  if g.story.dev.input(self,e):return
- var lift=g.garden.wild.mill
- if lift.choosing:
-  lift.panel.input(self,lift,e)
-  return
  var food=g.supplies
  if g.story.input(e):return
  if e is InputEventKey and e.keycode==KEY_E and not e.pressed:food.held=false
@@ -976,7 +969,7 @@ func atlas_panel():
 
 # Same north-up projection as the radar bake. Fit the entire playable valley.
 const ATLAS_PLACES=[
- [6,132,"鸣泉高地"],[6,105,"鸣泉工坊"],[6,87,"稻荷社"],[-19,79,"竹风谷"],[29,83,"望月台"],
+ [6,132,"鸣泉高地"],[6,105,"升降楼"],[6,87,"稻荷社"],[-19,79,"竹风谷"],[29,83,"望月台"],
  [-17,37,"雾杉林"],[30,34,"芒草坡"],[6,51,"朱桥"],
  [-11,72,"竹鸣钟楼"],[-8,50,"水车坊"],[19,42,"萤灯市"],
  [5,25,"山门"],[5,15,"枫庭"],[5,-2,"汤宿"]]
